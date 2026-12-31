@@ -9,5 +9,5 @@ python3 "$D/build_audio.py" "$S/mix.wav"
 python3 "$D/build_subs.py" "$S/subs.ass" > /dev/null
 # étalonnage : contraste léger, saturation, teinte chaude (bronze), vignette douce, netteté
 VF="eq=contrast=1.06:saturation=1.18:brightness=-0.01,colorbalance=rs=0.03:gs=0.0:bs=-0.04:rm=0.04:bm=-0.04:rh=0.03:bh=-0.03,unsharp=5:5:0.7:3:3:0.0,vignette=PI/6,ass=$S/subs.ass:fontsdir=/usr/share/fonts/opentype/inter"
-ffmpeg -v error -y -i "$S/silent.mp4" -i "$S/mix.wav" -vf "$VF" -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p \
+ffmpeg -v error -y -i "$S/silent.mp4" -i "$S/mix.wav" -vf "$VF" -c:v libx264 -preset medium -crf 21 -maxrate 14M -bufsize 28M -pix_fmt yuv420p \
   -c:a aac -b:a 192k -shortest -movflags +faststart "$OUT"

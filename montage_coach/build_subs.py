@@ -85,11 +85,13 @@ def build(path):
             a = c_start if k == 0 else ch[k][1]
             b = c_end if k == len(ch) - 1 else ch[k + 1][1]
             parts = []
+            est = sum(len(w[0]) * (100 if is_key(w[0].upper().strip('.,?!')) else 84) * 0.66 for w in ch) + 30 * len(ch)
+            fit = min(1.0, 920 / est)
             for j, (t, s, e) in enumerate(ch):
                 T = t.upper().strip(".,?!")
                 if t.endswith(("EMOM",)):
                     pass
-                size = 100 if is_key(T) else 84
+                size = int((100 if is_key(T) else 84) * fit)
                 col = ass_color(ORANGE) if j == k else "&HFFFFFF&"
                 parts.append("{\\fs%d\\c%s}%s" % (size, col, T))
             pop = ""
