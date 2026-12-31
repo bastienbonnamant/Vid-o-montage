@@ -20,9 +20,7 @@ PROG = ["A", "F", "C", "G"]
 
 def voice_track():
     # nettoyage : passe-haut, débruitage léger, compression, présence
-    af = ("highpass=f=85,afftdn=nr=10:nf=-30,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1.2:g=3,"
-          "acompressor=threshold=-22dB:ratio=3.5:attack=4:release=90:makeup=5,alimiter=limit=0.95")
-    cmd = ["ffmpeg", "-v", "error", "-ss", str(T0), "-t", str(DUR), "-i", SRC, "-vn", "-af", af,
+    cmd = ["ffmpeg", "-v", "error", "-ss", str(T0), "-t", str(DUR), "-i", SRC, "-vn",
            "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"]
     raw = subprocess.run(cmd, capture_output=True, check=True).stdout
     x = np.frombuffer(raw, np.float32).astype(np.float64)
@@ -133,38 +131,25 @@ def music():
 
 def sfx():
     s = np.zeros(N)
-    # whoosh + impact sur chaque coupe forte
+    # impacts sourds sur les coupes fortes, un seul whoosh doux sur l'arrivée de l'écran splité et du circuit
     for tcut in FLASH:
         t = o(tcut)
         if t < 0.3: continue
-        add(s, A.whoosh(0.5, up=True), t - 0.32, 0.45)
-        add(s, A.impact(0.8, 0.7), t, 0.45)
-    # petits pops sur les coupes de zoom (sauf celles déjà traitées)
-    for sg in SEG:
-        if sg[0] in FLASH or sg[0] <= T0 + 0.01:
-            continue
-        add(s, A.whoosh(0.28, up=False), o(sg[0]) - 0.15, 0.3)
-        add(s, A.tick(), o(sg[0]), 0.7)
-    # pastille 39 €
-    add(s, A.pop(), o(STICKER[0]), 0.9)
-    add(s, A.ding(1318), o(STICKER[0]) + 0.05, 0.6)
-    # pop sur les mots clés en début de paquet
+        add(s, A.impact(0.7, 0.5), t, 0.28)
+    for tcut in (13.4, 43.6):
+        add(s, A.whoosh(0.35, up=True), o(tcut) - 0.2, 0.12)
+    add(s, A.pop(), o(STICKER[0]), 0.5)
+    add(s, A.ding(1318), o(STICKER[0]) + 0.05, 0.35)
     cs = build_subs.chunks(build_subs.load_words())
     last = -9
     for ch in cs:
         for w in ch:
             T = w[0].upper().strip(".,?!")
-            if is_key(T) and w[1] - last > 0.9 and o(w[1]) > 0.5:
-                add(s, A.pop(), o(w[1]), 0.5); last = w[1]
+            if is_key(T) and w[1] - last > 1.5 and o(w[1]) > 0.5:
+                add(s, A.pop(), o(w[1]), 0.22); last = w[1]
                 break
-    # chip : petit swish quand un bandeau apparaît
-    for lab in LABELS:
-        add(s, A.whoosh(0.3, up=True), o(lab[0]) - 0.1, 0.25)
-    # bon courage -> riser vers le drop + gros impact
-    add(s, A.impact(1.6, 1.1), o(DROP), 0.9)
-    # fin
-    add(s, A.impact(1.4, 0.9), o(73.4), 0.6)
-    add(s, A.ding(1046), o(73.5), 0.6)
+    add(s, A.impact(1.4, 0.9), o(DROP), 0.5)
+    add(s, A.impact(1.2, 0.7), o(73.4), 0.35)
     return s
 
 
@@ -185,14 +170,13 @@ def main(out):
     # voix du circuit (respirations, kettlebells) plus discrète
     vgain = np.where(tt < t_drop - 0.2, 1.0, 0.7)
     mix = voice * vgain * 1.0 + music_bus * 0.9 + sf * 0.8
-    mix = np.tanh(mix * 1.05) / np.tanh(1.05)
     mix = mix[:sec(TOTAL)]
     st = np.stack([mix, mix], axis=1)
     tmp = out + ".raw.wav"
     w = wave.open(tmp, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes((np.clip(st, -1, 1) * 32767).astype("<i2").tobytes()); w.close()
     # loudnorm réseaux sociaux (-14 LUFS)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp, "-af", "loudnorm=I=-14:TP=-1.5:LRA=9", "-ar", "44100", out], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp, "-af", "loudnorm=I=-14:TP=-2:LRA=9,alimiter=limit=0.85:level=false", "-ar", "44100", out], check=True)
     os.remove(tmp)
     print("audio ok", TOTAL)
 

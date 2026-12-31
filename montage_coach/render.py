@@ -173,9 +173,10 @@ def main():
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                             "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "fast", "-crf", "12",
                             "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
-    main_r = Reader(T0, DUR + 0.2)
+    START = int(os.environ.get('START_FRAME', 0))
+    main_r = Reader(T0 + START / FPS, DUR + 0.2)
     broll = None; cur = None
-    for i in range(N_FRAMES):
+    for i in range(START, N_FRAMES):
         t_src = T0 + i / FPS
         m = main_r.frame()
         seg = seg_at(t_src)

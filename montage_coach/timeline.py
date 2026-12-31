@@ -63,7 +63,7 @@ LABELS = [
     (52.0, 60.5, "MIN 3", "FLOOR PRESS · 20 KG · 6+6"),
     (60.5, 68.0, "MIN 4", "ROWING · 32 KG · 6+6"),
     (68.0, 73.3, "FINISHER", "ÉPAULES + GAINAGE · 16 KG"),
-    (73.5, 75.7, "ET TOI ?", "COMBIEN DE TOURS ?"),
+    (73.5, 75.7, "LE DÉFI", "TU TIENS LES 30 MIN ?"),
 ]
 STICKER = (9.8, 11.4, "39 €")   # pastille « Décathlon 39€ »
 
